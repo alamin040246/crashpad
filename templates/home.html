@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Error Log Manager - Projects</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            color: #333;
+            font-size: 3em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            color: #666;
+            font-size: 1.2em;
+        }
+        
+        .actions-section {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+        
+        .actions-section h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+        
+        .create-form {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .create-form input {
+            flex: 1;
+            min-width: 250px;
+            padding: 15px 20px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 1em;
+            transition: border-color 0.3s ease;
+        }
+        
+        .create-form input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-danger {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(231, 76, 60, 0.4);
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, #27ae60, #229954);
+            color: white;
+        }
+        
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(39, 174, 96, 0.4);
+        }
+        
+        .projects-section {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .projects-section h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+        
+        .projects-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        
+        .project-card {
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            padding: 25px;
+            border-radius: 12px;
+            border-left: 5px solid #667eea;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        
+        .project-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+        }
+        
+        .project-name {
+            font-size: 1.4em;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+            word-break: break-word;
+        }
+        
+        .project-info {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 15px;
+        }
+        
+        .url-container {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 5px;
+        }
+        
+        .btn-copy {
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            padding: 4px 8px;
+            font-size: 0.8em;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .btn-copy:hover {
+            background: #5a6fd8;
+            transform: scale(1.1);
+        }
+        
+        .project-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .btn-small {
+            padding: 8px 16px;
+            font-size: 0.9em;
+        }
+        
+        .no-projects {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+        
+        .no-projects h3 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+        
+        .no-projects p {
+            font-size: 1.1em;
+        }
+        
+        .alert {
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+        }
+        
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 2px solid #eee;
+        }
+        
+        .stat-item {
+            text-align: center;
+        }
+        
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .stat-label {
+            color: #666;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🗂️ Error Log Manager</h1>
+            <p>Manage your error logging projects</p>
+        </div>
+        
+        <div class="alert alert-success" id="successAlert"></div>
+        <div class="alert alert-error" id="errorAlert"></div>
+        
+        <div class="actions-section">
+            <h2>📁 Create New Project</h2>
+            <div class="create-form">
+                <input 
+                    type="text" 
+                    id="projectName" 
+                    placeholder="Enter project name (e.g., my-app, website, api-service)"
+                    onkeypress="if(event.key === 'Enter') createProject()"
+                >
+                <button class="btn btn-primary" onclick="createProject()">
+                    ➕ Create Project
+                </button>
+            </div>
+        </div>
+        
+        <div class="projects-section">
+            <h2>📂 Your Projects</h2>
+            <button class="btn btn-success btn-small" onclick="loadProjects()" style="margin-bottom: 15px;">
+                🔄 Refresh
+            </button>
+            <div id="projectsContainer">
+                <div class="loading">
+                    <div class="loader"></div>
+                    <p>Loading projects...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Load projects on page load
+        window.onload = function() {
+            loadProjects();
+        };
+        
+        async function createProject() {
+            const projectName = document.getElementById('projectName').value.trim();
+            
+            if (!projectName) {
+                showAlert('Please enter a project name', 'error');
+                return;
+            }
+            
+            // Validate project name (alphanumeric, hyphens, underscores)
+            if (!/^[a-zA-Z0-9_-]+$/.test(projectName)) {
+                showAlert('Project name can only contain letters, numbers, hyphens, and underscores', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/projects', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ name: projectName })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    showAlert(`Project "${projectName}" created successfully!`, 'success');
+                    document.getElementById('projectName').value = '';
+                    loadProjects();
+                } else {
+                    showAlert(data.detail || 'Failed to create project', 'error');
+                }
+            } catch (error) {
+                showAlert('Error creating project: ' + error.message, 'error');
+            }
+        }
+        
+        async function loadProjects() {
+            const container = document.getElementById('projectsContainer');
+            container.innerHTML = '<div class="loading"><div class="loader"></div><p>Loading projects...</p></div>';
+            
+            try {
+                const response = await fetch('/api/projects');
+                const data = await response.json();
+                
+                if (data.projects.length === 0) {
+                    container.innerHTML = `
+                        <div class="no-projects">
+                            <h3>📭 No Projects Yet</h3>
+                            <p>Create your first project to get started!</p>
+                        </div>
+                    `;
+                } else {
+                    const baseUrl = window.location.origin; // Get the current base URL dynamically
+                    const projectsHTML = data.projects.map(project => {
+                        const apiKey = `${baseUrl}/${project.name}`;
+                        return `
+                        <div class="project-card">
+                            <div class="project-name">📁 ${project.name}</div>
+                            <div class="project-info">
+                                <strong>${project.log_count}</strong> error log(s)
+                                <br>
+                                <div class="url-container">
+                                    <small>API Key: ${apiKey}</small>
+                                    <button class="btn-copy" onclick="copyToClipboard('${apiKey}')" title="Copy API Key">
+                                        📋
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="project-actions">
+                                <button class="btn btn-primary btn-small" onclick="viewLogs('${project.name}')">
+                                    👁️ View Logs
+                                </button>
+                                <button class="btn btn-danger btn-small" onclick="deleteProject('${project.name}')">
+                                    🗑️ Delete
+                                </button>
+                            </div>
+                        </div>
+                        `;
+                    }).join('');
+                    
+                    container.innerHTML = `
+                        <div class="stats">
+                            <div class="stat-item">
+                                <div class="stat-number">${data.total}</div>
+                                <div class="stat-label">Total Projects</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-number">${data.projects.reduce((sum, p) => sum + p.log_count, 0)}</div>
+                                <div class="stat-label">Total Logs</div>
+                            </div>
+                        </div>
+                        <div class="projects-grid" style="margin-top: 30px;">
+                            ${projectsHTML}
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                container.innerHTML = `
+                    <div class="no-projects">
+                        <h3>❌ Error Loading Projects</h3>
+                        <p>${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+        
+        async function deleteProject(projectName) {
+            if (!confirm(`Are you sure you want to delete project "${projectName}"? This will delete all logs in this project.`)) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/projects/${projectName}`, {
+                    method: 'DELETE'
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    showAlert(data.message, 'success');
+                    loadProjects();
+                } else {
+                    showAlert(data.detail || 'Failed to delete project', 'error');
+                }
+            } catch (error) {
+                showAlert('Error deleting project: ' + error.message, 'error');
+            }
+        }
+        
+        function viewLogs(projectName) {
+            window.location.href = `/logs-viewer/${projectName}`;
+        }
+        
+        function showAlert(message, type) {
+            const alertId = type === 'success' ? 'successAlert' : 'errorAlert';
+            const alertElement = document.getElementById(alertId);
+            alertElement.textContent = message;
+            alertElement.style.display = 'block';
+            
+            setTimeout(() => {
+                alertElement.style.display = 'none';
+            }, 5000);
+        }
+        
+        async function copyToClipboard(text) {
+            try {
+                await navigator.clipboard.writeText(text);
+                showAlert('API Key copied to clipboard!', 'success');
+            } catch (err) {
+                // Fallback for older browsers
+                const textArea = document.createElement('textarea');
+                textArea.value = text;
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textArea);
+                showAlert('API Key copied to clipboard!', 'success');
+            }
+        }
+    </script>
+</body>
+</html>
+

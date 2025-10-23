@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Error Log Viewer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            color: #333;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header .subtitle {
+            color: #888;
+            font-size: 1em;
+            margin-bottom: 15px;
+        }
+        
+        .header .stats {
+            color: #666;
+            font-size: 1.1em;
+            margin-top: 10px;
+        }
+        
+        .log-card {
+            background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 25px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+            border: 1px solid rgba(102, 126, 234, 0.1);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .log-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 5px;
+            height: 100%;
+            background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.3s ease;
+        }
+        
+        .log-card:hover {
+            transform: translateY(-8px) scale(1.01);
+            box-shadow: 0 15px 40px rgba(102, 126, 234, 0.3);
+            border-color: rgba(102, 126, 234, 0.3);
+        }
+        
+        .log-card:hover::before {
+            width: 8px;
+        }
+        
+        .log-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            padding-bottom: 20px;
+            border-bottom: 3px solid transparent;
+            border-image: linear-gradient(90deg, #667eea, #764ba2) 1;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        
+        .error-type {
+            display: inline-block;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-weight: bold;
+            font-size: 1.2em;
+            color: white;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+        }
+        
+        .error-DEBUG { background: linear-gradient(135deg, #95a5a6, #7f8c8d); }
+        .error-INFO { background: linear-gradient(135deg, #3498db, #2980b9); }
+        .error-WARNING { background: linear-gradient(135deg, #f39c12, #e67e22); }
+        .error-ERROR { background: linear-gradient(135deg, #e74c3c, #c0392b); }
+        .error-CRITICAL { background: linear-gradient(135deg, #8e44ad, #6c3483); }
+        .error-default { background: linear-gradient(135deg, #34495e, #2c3e50); }
+        
+        .timestamp {
+            color: #7f8c8d;
+            font-size: 0.95em;
+        }
+        
+        .log-info {
+            margin-bottom: 20px;
+        }
+        
+        .info-table {
+            width: 100%;
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+        
+        .info-row {
+            display: flex;
+            border-bottom: 1px solid #e9ecef;
+            transition: background 0.2s ease;
+        }
+        
+        .info-row:last-child {
+            border-bottom: none;
+        }
+        
+        .info-row:hover {
+            background: #f8f9fa;
+        }
+        
+        .info-label {
+            font-weight: 700;
+            color: #495057;
+            font-size: 0.9em;
+            padding: 15px 20px;
+            background: #f8f9fa;
+            min-width: 180px;
+            display: flex;
+            align-items: center;
+            border-right: 3px solid #667eea;
+        }
+        
+        .info-value {
+            color: #333;
+            font-size: 0.95em;
+            padding: 15px 20px;
+            word-break: break-word;
+            flex: 1;
+        }
+        
+        .message-value {
+            color: #e74c3c;
+            font-weight: 600;
+            font-size: 1.05em;
+        }
+        
+        .collapsible {
+            cursor: pointer;
+            padding: 15px 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            text-align: left;
+            font-size: 1em;
+            font-weight: 600;
+            width: 100%;
+            border-radius: 12px;
+            margin-top: 15px;
+            transition: all 0.3s ease;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .collapsible:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+        
+        .collapsible:active {
+            transform: translateY(0);
+        }
+        
+        .collapsible-icon {
+            transition: transform 0.3s ease;
+            font-size: 1.2em;
+        }
+        
+        .collapsible.active .collapsible-icon {
+            transform: rotate(90deg);
+        }
+        
+        .collapsible-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+            background: white;
+            border-radius: 0 0 12px 12px;
+        }
+        
+        .collapsible-content.active {
+            max-height: 2000px;
+        }
+        
+        .collapsible-inner {
+            padding: 0;
+        }
+        
+        .traceback-section {
+            margin-top: 20px;
+        }
+        
+        .traceback-header {
+            background: linear-gradient(135deg, #34495e 0%, #2c3e50 100%);
+            color: white;
+            padding: 15px 20px;
+            border-radius: 12px 12px 0 0;
+            font-weight: bold;
+            font-size: 1.1em;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+        
+        .traceback {
+            background: #1e272e;
+            color: #ecf0f1;
+            padding: 25px;
+            border-radius: 0 0 12px 12px;
+            overflow-x: auto;
+            font-family: 'Courier New', Consolas, monospace;
+            font-size: 0.92em;
+            line-height: 1.9;
+            box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.3);
+        }
+        
+        .traceback pre {
+            margin: 0;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        
+        .error-id {
+            font-family: 'Courier New', monospace;
+            font-size: 0.88em;
+            color: #667eea;
+            background: linear-gradient(135deg, #f0f3ff 0%, #e8eeff 100%);
+            padding: 8px 15px;
+            border-radius: 8px;
+            border: 1px solid rgba(102, 126, 234, 0.2);
+            font-weight: 600;
+        }
+        
+        .api-badge {
+            background: #27ae60;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.8em;
+            font-weight: bold;
+            margin-left: 10px;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        .no-logs {
+            text-align: center;
+            padding: 50px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .filter-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+        
+        .filter-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 25px;
+            background: #ecf0f1;
+            color: #333;
+            cursor: pointer;
+            font-size: 0.9em;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .filter-btn:hover {
+            background: #bdc3c7;
+            transform: scale(1.05);
+        }
+        
+        .filter-btn.active {
+            background: #3498db;
+            color: white;
+        }
+        
+        .search-box {
+            margin-top: 20px;
+            width: 100%;
+            max-width: 500px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        
+        .search-box input {
+            width: 100%;
+            padding: 12px 20px;
+            border: 2px solid #ddd;
+            border-radius: 25px;
+            font-size: 1em;
+            outline: none;
+            transition: border-color 0.3s ease;
+        }
+        
+        .search-box input:focus {
+            border-color: #3498db;
+        }
+        
+        .refresh-btn {
+            background: #27ae60;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 0.9em;
+            font-weight: 600;
+            margin-top: 10px;
+            transition: all 0.3s ease;
+        }
+        
+        .refresh-btn:hover {
+            background: #229954;
+            transform: scale(1.05);
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 50px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .loader {
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #3498db;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .delete-btn {
+            background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 0.9em;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 10px rgba(231, 76, 60, 0.3);
+        }
+        
+        .delete-btn:hover {
+            background: linear-gradient(135deg, #c0392b 0%, #a93226 100%);
+            transform: scale(1.05);
+            box-shadow: 0 6px 15px rgba(231, 76, 60, 0.5);
+        }
+        
+        .delete-btn:active {
+            transform: scale(0.98);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📝 Application Logs -  <span class="api-badge">{{ project_name }}</span></h1>
+            <p class="subtitle">Log Monitoring Dashboard</p>
+            <div class="stats">
+                Total Logs: <strong id="totalLogs">0</strong> | 
+                Last Updated: <strong id="lastUpdated">Never</strong>
+            </div>
+            <button class="refresh-btn" style="background:#e74c3c; margin-right:10px;" onclick="window.location.href='/'">⬅️ Back to Projects</button>
+            <button class="refresh-btn" onclick="loadLogs()">🔄 Refresh Logs</button>
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="🔍 Search logs..." onkeyup="searchLogs()">
+            </div>
+            <div class="filter-buttons" id="filterButtons">
+                <button class="filter-btn active" onclick="filterLogs('all')">All Logs</button>
+            </div>
+        </div>
+        
+        <div id="logsContainer">
+            <div class="loading">
+                <div class="loader"></div>
+                <h2>Loading logs...</h2>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let allLogs = [];
+        let logLevels = new Set();
+        const projectName = "{{ project_name }}";
+        
+        // Load logs on page load
+        window.onload = function() {
+            loadLogs();
+        };
+        
+        async function loadLogs() {
+            try {
+                showLoading();
+                const response = await fetch(`/api/logs/${projectName}`);
+                const data = await response.json();
+                
+                allLogs = data.logs;
+                logLevels.clear();
+                
+                allLogs.forEach(log => {
+                    if (log.level) {
+                        logLevels.add(log.level);
+                    }
+                });
+                
+                updateStats();
+                renderFilterButtons();
+                renderLogs(allLogs);
+            } catch (error) {
+                console.error('Error loading logs:', error);
+                showError('Failed to load logs. Make sure the API is running.');
+            }
+        }
+        
+        function updateStats() {
+            document.getElementById('totalLogs').textContent = allLogs.length;
+            document.getElementById('lastUpdated').textContent = new Date().toLocaleString();
+        }
+        
+        function renderFilterButtons() {
+            const container = document.getElementById('filterButtons');
+            container.innerHTML = '<button class="filter-btn active" onclick="filterLogs(\'all\')">All Logs</button>';
+            
+            Array.from(logLevels).sort().forEach(level => {
+                const btn = document.createElement('button');
+                btn.className = 'filter-btn';
+                btn.textContent = level;
+                btn.onclick = () => filterLogs(level);
+                container.appendChild(btn);
+            });
+        }
+        
+        function renderLogs(logs) {
+            const container = document.getElementById('logsContainer');
+            
+            if (logs.length === 0) {
+                showNoLogs();
+                return;
+            }
+            
+            container.innerHTML = logs.map(log => createLogCard(log)).join('');
+        }
+        
+        function createLogCard(log) {
+            const level = log.level || 'INFO';
+            const levelClass = `error-${level}`;
+            const timestamp = log.timestamp || 'Unknown';
+            const message = log.message || 'No message available';
+            
+            // Extract file information from code_snapshot
+            const codeSnapshot = log.code_snapshot || {};
+            const pathname = codeSnapshot.pathname;
+            const filename = codeSnapshot.file;
+            const functionName = codeSnapshot.function;
+            const lineno = codeSnapshot.error_line;
+            
+            // Generate file ID from timestamp for deletion
+            const fileId = log.timestamp ? log.timestamp.replace(/:/g, '-').replace(/\./g, '-') : 'unknown';
+            
+            // Extract request information
+            const request = log.request || {};
+            const requestMethod = request.method;
+            const requestUrl = request.url;
+            const user = request.user;
+            
+            // Exception info
+            const excInfo = log.exc_info;
+            
+            // Build info table rows
+            let infoRows = [];
+            
+            if (message) {
+                infoRows.push(`
+                    <div class="info-row">
+                        <div class="info-label">💬 Message</div>
+                        <div class="info-value message-value">${escapeHtml(message)}</div>
+                    </div>
+                `);
+            }
+            
+            if (functionName) {
+                infoRows.push(`
+                    <div class="info-row">
+                        <div class="info-label">⚙️ Function</div>
+                        <div class="info-value"><code style="background: #f0f0f0; padding: 2px 8px; border-radius: 4px; font-family: 'Courier New', monospace;">${escapeHtml(functionName)}()</code></div>
+                    </div>
+                `);
+            }
+            
+            if (pathname) {
+                infoRows.push(`
+                    <div class="info-row">
+                        <div class="info-label">📁 File Path</div>
+                        <div class="info-value" style="font-family: 'Courier New', monospace; font-size: 0.9em;">${escapeHtml(pathname)}</div>
+                    </div>
+                `);
+            }
+            
+            if (lineno !== null && lineno !== undefined) {
+                infoRows.push(`
+                    <div class="info-row">
+                        <div class="info-label">📍 Line Number</div>
+                        <div class="info-value"><strong style="color: #e74c3c; font-size: 1.1em;">${lineno}</strong></div>
+                    </div>
+                `);
+            }
+            
+            if (requestMethod) {
+                infoRows.push(`
+                    <div class="info-row">
+                        <div class="info-label">🌐 Request Method</div>
+                        <div class="info-value"><span style="background: #3498db; color: white; padding: 4px 12px; border-radius: 4px; font-weight: bold;">${escapeHtml(requestMethod)}</span></div>
+                    </div>
+                `);
+            }
+            
+            if (requestUrl) {
+                infoRows.push(`
+                    <div class="info-row">
+                        <div class="info-label">🔗 Request URL</div>
+                        <div class="info-value" style="font-family: 'Courier New', monospace; color: #2980b9;">${escapeHtml(requestUrl)}</div>
+                    </div>
+                `);
+            }
+            
+            if (user) {
+                infoRows.push(`
+                    <div class="info-row">
+                        <div class="info-label">👤 User</div>
+                        <div class="info-value"><strong>${escapeHtml(user)}</strong></div>
+                    </div>
+                `);
+            }
+            
+            // Collapsible sections
+            let collapsibleSections = '';
+            
+            // Code Snapshot Section
+            if (codeSnapshot.code && codeSnapshot.code.length > 0) {
+                const codeLines = codeSnapshot.code.map(line => {
+                    const isError = line.is_error_line;
+                    const lineNum = line.line_number;
+                    const content = escapeHtml(line.content || '');
+                    const bgColor = isError ? '#fff5f5' : 'transparent';
+                    const borderLeft = isError ? '4px solid #e74c3c' : '4px solid transparent';
+                    const fontWeight = isError ? 'bold' : 'normal';
+                    const textColor = isError ? '#c0392b' : '#ecf0f1';
+                    
+                    return `
+                        <div style="display: flex; background: ${bgColor}; border-left: ${borderLeft}; padding: 4px 0; transition: all 0.2s;">
+                            <span style="color: #7f8c8d; min-width: 50px; text-align: right; padding-right: 15px; user-select: none; font-weight: ${fontWeight};">${lineNum}</span>
+                            <span style="color: ${textColor}; flex: 1; font-weight: ${fontWeight};">${content || '&nbsp;'}</span>
+                            ${isError ? '<span style="color: #e74c3c; margin-left: 10px; font-weight: bold;">← ERROR</span>' : ''}
+                        </div>
+                    `;
+                }).join('');
+                
+                collapsibleSections += `
+                    <button class="collapsible active" onclick="toggleCollapsible(event)">
+                        <span>📝 Code Snapshot${filename ? ` - ${filename}` : ''}</span>
+                        <span class="collapsible-icon">▶</span>
+                    </button>
+                    <div class="collapsible-content active">
+                        <div class="collapsible-inner">
+                            <div class="traceback" style="padding: 15px; font-size: 0.95em; line-height: 1.6;">
+                                ${codeLines}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            // Exception/Traceback Section
+            if (excInfo) {
+                const formattedTraceback = formatTraceback(excInfo);
+                collapsibleSections += `
+                    <button class="collapsible active" onclick="toggleCollapsible(event)">
+                        <span>⚠️ Full Traceback</span>
+                        <span class="collapsible-icon">▶</span>
+                    </button>
+                    <div class="collapsible-content active">
+                        <div class="collapsible-inner">
+                            <div class="traceback">
+                                <pre style="margin: 0; white-space: pre-wrap; word-wrap: break-word;">${formattedTraceback}</pre>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            return `
+                <div class="log-card" data-error-type="${level}" data-log-id="${fileId}">
+                    <div class="log-header">
+                        <span class="error-type ${levelClass}">${level}</span>
+                        <div style="display: flex; align-items: center; gap: 15px; flex-wrap: wrap;">
+                            <span class="timestamp">⏰ ${timestamp}</span>
+                            <button class="delete-btn" onclick="deleteLog('${fileId}')">🗑️ Delete</button>
+                        </div>
+                    </div>
+                    
+                    <div class="log-info">
+                        <div class="info-table">
+                            ${infoRows.join('')}
+                        </div>
+                    </div>
+                    
+                    ${collapsibleSections}
+                </div>
+            `;
+        }
+        
+        function escapeHtml(text) {
+            const map = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            };
+            return text.replace(/[&<>"']/g, m => map[m]);
+        }
+        
+        function formatTraceback(traceback) {
+            // Escape HTML and add syntax highlighting for better readability
+            let formatted = escapeHtml(traceback);
+            
+            // Highlight file paths
+            formatted = formatted.replace(/File "([^"]+)"/g, '<span style="color: #3498db; font-weight: bold;">File "$1"</span>');
+            
+            // Highlight line numbers
+            formatted = formatted.replace(/line (\d+)/g, '<span style="color: #e74c3c; font-weight: bold;">line $1</span>');
+            
+            // Highlight error types
+            formatted = formatted.replace(/^(\w+Error|Exception):/gm, '<span style="color: #e74c3c; font-weight: bold; font-size: 1.1em;">$1:</span>');
+            
+            // Highlight function names
+            formatted = formatted.replace(/in (\w+)/g, 'in <span style="color: #27ae60; font-weight: bold;">$1</span>');
+            
+            return formatted;
+        }
+        
+        function toggleCollapsible(event) {
+            const button = event.currentTarget;
+            button.classList.toggle('active');
+            
+            const content = button.nextElementSibling;
+            content.classList.toggle('active');
+        }
+        
+        function showLoading() {
+            document.getElementById('logsContainer').innerHTML = `
+                <div class="loading">
+                    <div class="loader"></div>
+                    <h2>Loading logs...</h2>
+                </div>
+            `;
+        }
+        
+        function showNoLogs() {
+            document.getElementById('logsContainer').innerHTML = `
+                <div class="no-logs">
+                    <h2>No logs found</h2>
+                    <p>No logs have been recorded yet! 🎉</p>
+                </div>
+            `;
+        }
+        
+        function showError(message) {
+            document.getElementById('logsContainer').innerHTML = `
+                <div class="no-logs">
+                    <h2>❌ Error</h2>
+                    <p>${message}</p>
+                </div>
+            `;
+        }
+        
+        function filterLogs(type) {
+            const cards = document.querySelectorAll('.log-card');
+            const buttons = document.querySelectorAll('.filter-btn');
+            
+            buttons.forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            document.getElementById('searchInput').value = '';
+            
+            cards.forEach(card => {
+                if (type === 'all' || card.dataset.errorType === type) {
+                    card.style.display = 'block';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        }
+        
+        function searchLogs() {
+            const input = document.getElementById('searchInput');
+            const filter = input.value.toLowerCase();
+            const cards = document.querySelectorAll('.log-card');
+            
+            cards.forEach(card => {
+                const text = card.textContent.toLowerCase();
+                if (text.includes(filter)) {
+                    card.style.display = 'block';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        }
+        
+        async function deleteLog(logId) {
+            // Confirm deletion
+            if (!confirm('Are you sure you want to delete this log? This action cannot be undone.')) {
+                return;
+            }
+            
+            try {
+                // Convert the logId back to timestamp format for the filename
+                const filename = logId.replace(/-/g, function(match, offset) {
+                    // Replace first 2 dashes with ':' for time part
+                    // Then replace next dash with ':' 
+                    // Last part should be '.' for microseconds
+                    const parts = logId.split('-');
+                    if (parts.length >= 6) {
+                        // Format: YYYY-MM-DDTHH-MM-SS-MICROSECONDS
+                        return parts[0] + '-' + parts[1] + '-' + parts[2] + 'T' + 
+                               parts[3] + ':' + parts[4] + ':' + parts[5] + '.' + parts[6];
+                    }
+                    return logId;
+                });
+                
+                const response = await fetch(`/api/logs/${projectName}/${logId}`, {
+                    method: 'DELETE'
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    
+                    // Remove the log card from the DOM with a fade-out effect
+                    const logCard = document.querySelector(`[data-log-id="${logId}"]`);
+                    if (logCard) {
+                        logCard.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+                        logCard.style.opacity = '0';
+                        logCard.style.transform = 'translateX(-100px)';
+                        
+                        setTimeout(() => {
+                            logCard.remove();
+                            
+                            // Update allLogs array
+                            allLogs = allLogs.filter(log => {
+                                const currentLogId = log.timestamp ? log.timestamp.replace(/:/g, '-').replace(/\./g, '-') : '';
+                                return currentLogId !== logId;
+                            });
+                            
+                            // Update stats
+                            updateStats();
+                            
+                            // If no logs left, show no logs message
+                            if (allLogs.length === 0) {
+                                showNoLogs();
+                            }
+                        }, 300);
+                    }
+                    
+                    // Show success message (optional)
+                    console.log(data.message);
+                } else {
+                    const error = await response.json();
+                    alert(`Error deleting log: ${error.detail || 'Unknown error'}`);
+                }
+            } catch (error) {
+                console.error('Error deleting log:', error);
+                alert('Failed to delete log. Please try again.');
+            }
+        }
+    </script>
+</body>
+</html>
+
