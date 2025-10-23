@@ -1,11 +1,11 @@
-# KillBill - Application Log Manager
+# CrashPad - Application Log Manager
 
 A modern, beautiful web-based log management system built with FastAPI and vanilla JavaScript. Store and view application logs with rich metadata including request information, exception details, and more.
 
 ## 📁 Project Structure
 
 ```
-killbill/
+crashpad/
 ├── main.py                  # FastAPI app with all endpoints
 ├── utils.py                 # Utility functions
 ├── templates/               # Jinja2 templates
@@ -39,14 +39,14 @@ http://127.0.0.1:8000/
 
 ## 🎯 Features
 
-- 📝 **Real-time Log Viewing** - View all your application logs in a beautiful web interface
+- 📝 **Log Viewing** - View all your application logs in a beautiful web interface
 - 🎯 **Project Organization** - Organize logs by projects
 - 🔍 **Search & Filter** - Search logs and filter by log level (DEBUG, INFO, WARNING, ERROR, CRITICAL)
 - 🗑️ **Delete Logs** - Remove individual logs with confirmation
-- 📊 **Auto-refresh** - Automatically refreshes logs every 30 seconds
+- 🔄 **Manual Refresh** - Refresh logs on demand with a single click
 - 🎨 **Beautiful UI** - Modern gradient design with smooth animations
 - 🌐 **REST API** - Send logs from any application via HTTP POST
-- 📋 **Rich Metadata** - Store request info, user data, GET/POST params, headers, and exception details
+- 📋 **Rich Metadata** - Store code snapshots, exception details, request info, and user data
 
 ## 📡 API Usage
 
@@ -55,39 +55,62 @@ http://127.0.0.1:8000/
 **Endpoint:** `POST /api/logs`
 
 **Required Fields:**
-- `timestamp` - ISO format timestamp (e.g., "2025-10-22T09:28:15.546931")
+- `timestamp` - ISO format timestamp (e.g., "2025-10-23T09:56:17.689713")
 - `project` - Project name (used for organization)
 
 **Optional Fields:**
 - `level` - Log level (DEBUG, INFO, WARNING, ERROR, CRITICAL) - defaults to INFO
-- `logger` - Logger name
 - `message` - Log message
-- `pathname` - File path where log originated
-- `lineno` - Line number (can be any type)
-- `exc_info` - Exception information (can be object or string)
-- `request_method` - HTTP request method (GET, POST, etc.)
-- `request_url` - Request URL
-- `user` - User identifier
-- `GET` - GET parameters (object)
-- `POST` - POST parameters (object)
-- `headers` - HTTP headers (object)
+- `code_snapshot` - Object containing:
+  - `file` - Filename (e.g., "views.py")
+  - `pathname` - Full file path
+  - `function` - Function name where error occurred
+  - `error_line` - Line number where error occurred
+  - `code` - Array of code lines with context:
+    - `line_number` - Line number
+    - `content` - Code content
+    - `is_error_line` - Boolean indicating error line
+- `exc_info` - Exception information (string with traceback)
+- `request` - Object containing:
+  - `method` - HTTP request method (GET, POST, etc.)
+  - `url` - Request URL
+  - `user` - User identifier
 
 **Example Request:**
 ```json
 {
-  "timestamp": "2025-10-22T09:28:15.546931",
-  "level": "INFO",
-  "logger": "django.utils.autoreload",
-  "message": "Watching for file changes with StatReloader",
-  "pathname": "D:\\project\\venv\\Lib\\site-packages\\django\\utils\\autoreload.py",
-  "lineno": 668,
-  "exc_info": null,
-  "request_method": null,
-  "request_url": null,
-  "user": null,
-  "GET": null,
-  "POST": null,
-  "headers": null,
+  "timestamp": "2025-10-23T09:56:17.689713",
+  "level": "ERROR",
+  "message": "Internal Server Error: /common/heads/",
+  "code_snapshot": {
+    "file": "views.py",
+    "pathname": "D:\\rnd\\_\\kazi\\kazi-rich-account-be\\apps\\common\\views.py",
+    "function": "list",
+    "error_line": 72,
+    "code": [
+      {
+        "line_number": 68,
+        "content": "    def get_exception_handler(self):",
+        "is_error_line": false
+      },
+      {
+        "line_number": 72,
+        "content": "        10/0",
+        "is_error_line": true
+      },
+      {
+        "line_number": 73,
+        "content": "        page = self.paginate_queryset(self.filter_queryset(self.get_queryset()))",
+        "is_error_line": false
+      }
+    ]
+  },
+  "exc_info": "ZeroDivisionError: division by zero\n\n--- Traceback (most recent call last) ---\n  File \"views.py\", line 72, in list\n    10/0",
+  "request": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8000/common/heads/",
+    "user": "admin"
+  },
   "project": "XYZ"
 }
 ```
@@ -96,8 +119,8 @@ http://127.0.0.1:8000/
 ```json
 {
   "status": "success",
-  "message": "Log saved to logs/XYZ/2025-10-22T09-28-15-546931.json",
-  "filename": "2025-10-22T09-28-15-546931.json",
+  "message": "Log saved to logs/XYZ/2025-10-23T09-56-17-689713.json",
+  "filename": "2025-10-23T09-56-17-689713.json",
   "project": "XYZ"
 }
 ```
@@ -112,44 +135,51 @@ from datetime import datetime
 log_data = {
     "timestamp": datetime.now().isoformat(),
     "level": "INFO",
-    "logger": "my.app",
     "message": "Application started successfully",
-    "pathname": "/path/to/file.py",
-    "lineno": 42,
-    "exc_info": None,
-    "request_method": None,
-    "request_url": None,
-    "user": None,
-    "GET": None,
-    "POST": None,
-    "headers": None,
+    "code_snapshot": {
+        "file": "app.py",
+        "pathname": "/path/to/app.py",
+        "function": "main",
+        "error_line": 42,
+        "code": [
+            {"line_number": 40, "content": "def main():", "is_error_line": False},
+            {"line_number": 41, "content": "    # Start application", "is_error_line": False},
+            {"line_number": 42, "content": "    app.run()", "is_error_line": True}
+        ]
+    },
+    "request": {
+        "method": "GET",
+        "url": "/",
+        "user": "system"
+    },
     "project": "my-project"
 }
 
 response = requests.post("http://127.0.0.1:8000/api/logs", json=log_data)
 print(response.json())
 
-# Log with request information and exception
+# Log with exception and code snapshot
 error_log = {
     "timestamp": datetime.now().isoformat(),
     "level": "ERROR",
-    "logger": "django.request",
     "message": "Internal Server Error: /api/users/",
-    "pathname": "D:\\myproject\\views.py",
-    "lineno": 45,
-    "exc_info": {
-        "type": "ValueError",
-        "value": "Invalid user ID",
-        "traceback": ["line 1", "line 2", "line 3"]
+    "code_snapshot": {
+        "file": "views.py",
+        "pathname": "D:\\myproject\\views.py",
+        "function": "get_user",
+        "error_line": 45,
+        "code": [
+            {"line_number": 43, "content": "def get_user(user_id):", "is_error_line": False},
+            {"line_number": 44, "content": "    if not user_id:", "is_error_line": False},
+            {"line_number": 45, "content": "        raise ValueError('Invalid user ID')", "is_error_line": True},
+            {"line_number": 46, "content": "    return User.objects.get(id=user_id)", "is_error_line": False}
+        ]
     },
-    "request_method": "POST",
-    "request_url": "/api/users/",
-    "user": "john@example.com",
-    "GET": {},
-    "POST": {"username": "john", "email": "john@example.com"},
-    "headers": {
-        "Content-Type": "application/json",
-        "User-Agent": "Mozilla/5.0"
+    "exc_info": "ValueError: Invalid user ID\n\nTraceback (most recent call last):\n  File \"views.py\", line 45, in get_user\n    raise ValueError('Invalid user ID')",
+    "request": {
+        "method": "POST",
+        "url": "/api/users/",
+        "user": "john@example.com"
     },
     "project": "my-project"
 }
@@ -195,16 +225,16 @@ The system supports standard Python logging levels:
 - Beautiful card-based design
 
 ### Log Viewer
-- Real-time log display
+- Beautiful log display with code snapshots
 - Search functionality
 - Filter by log level
 - Color-coded log levels
-- Auto-refresh every 30 seconds
+- Manual refresh on demand
 - Delete individual logs
+- Display code snapshots with error highlighting
 - Display request information
-- Display exception details
-- Display GET/POST parameters
-- Display HTTP headers
+- Display full exception tracebacks
+- Collapsible sections for easy navigation
 
 ## 🔧 File Storage
 
@@ -242,22 +272,27 @@ The timestamp colons (`:`) and dots (`.`) are replaced with hyphens (`-`) to mak
    requests.post("http://127.0.0.1:8000/api/logs", json={
        "timestamp": datetime.now().isoformat(),
        "level": "INFO",
-       "logger": "myapp",
        "message": "User logged in",
-       "pathname": "/app/auth.py",
-       "lineno": 42,
-       "exc_info": None,
-       "request_method": "POST",
-       "request_url": "/login",
-       "user": "user@example.com",
-       "GET": None,
-       "POST": {"username": "user"},
-       "headers": {"User-Agent": "Mozilla/5.0"},
+       "code_snapshot": {
+           "file": "auth.py",
+           "pathname": "/app/auth.py",
+           "function": "login",
+           "error_line": 42,
+           "code": [
+               {"line_number": 40, "content": "def login(request):", "is_error_line": False},
+               {"line_number": 42, "content": "    user.login()", "is_error_line": True}
+           ]
+       },
+       "request": {
+           "method": "POST",
+           "url": "/login",
+           "user": "user@example.com"
+       },
        "project": "my-webapp"
    })
    ```
 
-5. **View logs:** Navigate to your project and see all logs in real-time
+5. **View logs:** Navigate to your project and see all logs with beautiful code snapshots
 
 ## 📝 Notes
 
